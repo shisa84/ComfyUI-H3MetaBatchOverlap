@@ -42,7 +42,11 @@ class H3MetaBatchOverlap(io.ComfyNode):
     @classmethod
     def execute(cls, meta_batch, images, overlap) -> io.NodeOutput:
         # VHS counts its requeues on the Batch Manager's own prompt inputs (videohelpersuite/utils.py).
-        batch_index = cls.hidden.prompt[meta_batch.unique_id]["inputs"].get("requeue", 0)
+        # Find the manager through our own meta_batch link, not meta_batch.unique_id: when a new prompt's manager has
+        # the same inputs as the last one, ComfyUI reuses the cached instance VHS reset at the end of that run
+        # (unique_id None).
+        manager_id = cls.hidden.prompt[cls.hidden.unique_id]["inputs"]["meta_batch"][0]
+        batch_index = cls.hidden.prompt[manager_id]["inputs"].get("requeue", 0)
         if batch_index == 0:
             head = images[:1].repeat(overlap, 1, 1, 1)
         elif cls.hidden.unique_id in cls._tails:
